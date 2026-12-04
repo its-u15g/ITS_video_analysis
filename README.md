@@ -1,8 +1,15 @@
-# ITS_video_analysis# ITS 映像分析 v2.1
+# ITS 映像分析 v2.2
 
 **見逃さず、記録し、次につなげる。**
 
 ITS U-15 GIRLS のハンドボール指導・試合振り返りを目的とした映像分析ツールです。試合映像を倍速で確認しながら場面を記録し、必要な場面だけを再生・抽出できます。
+
+## v2.2 の画面操作
+
+- 上部の「試合設定」で前半・後半の動画を個別に選択します。閉じると映像中心の画面に戻ります。
+- 「通し視聴」ではマーク一覧を非表示にします。「振り返り」「動画出力」で一覧を表示します。
+- 「集中」で操作パネルを隠します。Esc または映像のダブルクリックで解除します。
+- v2.1 と同じ保存キー・JSON形式・PC出力ツールを使用します。更新前のバックアップを推奨します。
 
 ## 主な機能
 
@@ -19,7 +26,7 @@ ITS U-15 GIRLS のハンドボール指導・試合振り返りを目的とし�
 
 | ファイル | 用途 |
 | --- | --- |
-| `ITS_video_analysis_v21.html` | 映像分析アプリ（公開時は `index.html` に変更可） |
+| `ITS_video_analysis_v22.html` | 映像分析アプリ（公開時は `index.html` に変更可） |
 | `ITS_export_v21.py` | PC専用MP4出力補助ツール |
 | `README.md` | 本説明書 |
 
@@ -120,12 +127,12 @@ python ITS_export_v21.py
 
 ## GitHub Pagesで公開する
 
-1. GitHubで新しいリポジトリを作成します（例：`ITS-VIDEO-ANALYSIS`）。
-2. `ITS_video_analysis_v21.html` を `index.html` に変更し、README.md、ITS_export_v21.pyと一緒にリポジトリのルートへアップロードします。
+1. GitHubで新しいリポジトリを作成します（例：`ITS_video_analysis`）。
+2. `ITS_video_analysis_v22.html` を `index.html` に変更し、README.md、ITS_export_v21.pyと一緒にリポジトリのルートへアップロードします。
 3. Settings → Pages → Build and deployment で Deploy from a branch を選択し、`main` / `/ (root)` を指定して保存します。
 4. 公開されたURLをPC・スマホで開き、動画の登録・再生・保存を確認します。
 
-公開URLの例（実際の公開後に確認）：`https://its-u15g.github.io/ITS-VIDEO-ANALYSIS/`
+公開URLの例（実際の公開後に確認）：`https://its-u15g.github.io/ITS_video_analysis/`
 
 Python補助ツールはGitHub Pages上では実行できません。PCへ保存して実行します。元動画・分析JSON・個人情報は公開リポジトリにアップロードしないでください。
 
