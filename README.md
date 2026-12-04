@@ -1,22 +1,43 @@
-# ITS 映像分析 — PC動画出力 v2.5
+# ITS 映像分析 v3.4
 
-Web版 v2.4 の出力用JSON（version 2）に対応。Web版の変更は不要です。
+試合動画にマークを付け、選んだ場面をMP4にまとめるブラウザアプリです。利用者側でPythonやFFmpegを導入する必要はありません。動画は端末内で処理します。
 
-## Windows 初回準備
-1. Python 3 を https://www.python.org/downloads/ から導入（PATH追加を推奨）。
-2. FFmpeg を https://ffmpeg.org/download.html から入手し、ffmpeg.exe と ffprobe.exe を PATH に追加するか、Pythonファイルと同じフォルダに置く（ffmpeg/bin/ 配下でも可）。
-3. ITS_export_v25.py と ITS_export.bat を同じフォルダに保存する。
+## 操作手順
 
-## 毎回の操作
-1. Webアプリで場面を選択し、画質・音声を指定して動画出力用JSONを保存。
-2. ITS_export.bat をダブルクリック（または `python ITS_export_v25.py`）。
-3. JSON選択 → 元動画を一括選択（フォルダ検索・個別指定も可能）。
-4. 保存先を確認して MP4出力開始。進捗と推定残り時間を表示。
-5. 完了後、保存先を開く。BANDへ投稿する場合は容量と公開範囲を確認。
+1. ChromeまたはEdgeで公開ページを開きます。公開前の試用はダウンロードした index.html を直接開いて行えます。試用版と公開版の間でデータを移す場合は分析JSONを使います。
+2. 動画を1本以上登録します。再開時は各区分の元動画を再選択します。画質・音声を指定し「全動画の出力テスト」を実行します。各動画の冒頭・中盤・終盤から原則2秒ずつをつないだ映像を確認して分析を開始します。
+3. 「通し視聴」でボタンまたは数字キー1〜6からマークを記録します。「振り返り」で確認し、分類、場面、コメント、時刻を編集します。
+4. 「動画出力」で場面と分類を選び、作成後に「完成MP4を保存」を押します。長い出力は3分・5分・10分の分割上限を選び、各MP4を順番に作成・保存します。
+5. 保存に失敗したら「分析JSON保存」で退避します。未保存の編集も退避できます。別タブで変更があった場合は退避の後に再読み込みします。JSON復元は全試合を入れ替えるので、必要な場合は先に現行データを退避します。
 
-元動画は登録時と同じファイル名・容量が必要です。照合はハッシュではありません。動画1本でも複数でも出力できます。画質・音声・区間順はJSONに従います。H.264 / AAC（音声ありの場合）、30fps、異なる縦横比は余白で調整。元解像度は最初の場面を基準にします。音声のない動画は必要に応じて無音を追加します。
+出力中はタブを表示し、PCをスリープさせずに待ちます。非表示や長い描画停止を検知すると中止します。分割は同じページを開いている間、中止した番号から再試行できます。試合・動画・出力区間・分類の選択・設定が変わると分割計画を作り直します。
 
-中止時は一時ファイルを削除し、完成済みの既存出力は変更しません。保存先には一時ファイル用の空き容量が必要です。残り時間は概算です。動画やJSONを公開GitHubへ登録しないでください。
+前回の完成動画は次の出力に失敗しても保存できます。完成済みと録画中のMP4データの合計を512 MiBで制限します。容量不足の場合は完成動画を保存してから「完成動画を解放」を押し、再試行します。20分の一括出力は480pを目安にし、720p以上では分割を選びます。
 
-## 検証
-Linux環境でPython構文、短い合成動画1本（音声なし出力）、2本・3区間（異なる縦横比・音声有無混在）、開始前キャンセルを確認。Windows GUI・BAT、処理中キャンセル、実試合の長時間動画は未検証です。
+MP4の映像はH.264です。音声はAACを優先し、利用できないブラウザでは対応時にOpusを使用します。普段の再生アプリで保存した動画を開いて確認してください。「動画出力用JSON」は出力計画の予備で、分析データ退避には「分析JSON保存」を使用します。
+
+## 開発者向けテスト
+
+Node.js、Playwright、Chromeまたは対応するChromium、FFmpegとffprobeをテスト環境に用意します。利用者側のインストールは不要です。
+
+    npm install --no-save playwright
+    node unit-test.cjs
+    node tests/audit.cjs
+    ITS_EXTRA=1 node tests/audit.cjs
+    ITS_V34=storage node tests/audit.cjs
+    ITS_V34=split node tests/audit.cjs
+    ITS_MATCH_PATH=/private/match.mp4 ITS_V34=preflight node tests/audit.cjs
+    ITS_V34=damaged node tests/audit.cjs
+    ITS_V34=layout node tests/audit.cjs
+    ITS_V34=interruption node tests/audit.cjs
+    ITS_V34=restore-race node tests/audit.cjs
+    ITS_MATCH_PATH=/private/match.mp4 ITS_EXPORT_SECONDS=15 node tests/audit.cjs
+
+- 実動画の出力尺には180、300、600、1200秒も指定できます。20分は ITS_QUALITY=480 を指定します。ITS_CLIP_START で切り出し開始位置を変更できます。
+- 実動画を指定した状態で ITS_V34=split-long を使うと、720pで20分一括出力の容量ガードと、3分・15秒の実分割を検証します。
+- ITS_BROWSER でブラウザ実行ファイル、ITS_CHANNEL で chrome や msedge、ITS_FILE=1 でHTMLを直接開く方式を指定できます。上の環境変数指定例はBash向けです。Windows PowerShellでは、例えば $env:ITS_CHANNEL='msedge' としてから node tests/audit.cjs を実行します。
+- 試合動画、生成MP4、分析JSONを公開リポジトリに追加しないでください。
+
+## GitHub Pagesへの反映
+
+リポジトリ直下の index.html と README.md をパッケージの同名ファイルで更新します。unit-test.cjs と tests/audit.cjs は開発用です。報告書とテスト用映像はサイトの動作に必要ありません。
