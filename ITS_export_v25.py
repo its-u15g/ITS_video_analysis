@@ -7,8 +7,10 @@ def load_plan(path):
     p=json.loads(P(path).read_text(encoding='utf-8-sig'))
     if p.get('version')!=2 or p.get('quality') not in (0,480,720,1080) or not isinstance(p.get('audio'),bool): raise ValueError('動画出力用JSONの形式が違います。')
     meta={s['id']:s for s in p['sources']}
+    if any(not isinstance(s['id'],str) or not s['id'] or not isinstance(s['name'],str) or not isinstance(s['size'],int) or s['size']<=0 for s in p['sources']): raise ValueError('元動画情報が不正です。')
     if len(meta)!=len(p['sources']) or not p['ranges']: raise ValueError('動画または場面がありません。')
     for r in p['ranges']:
+        if r['part'] not in meta: raise ValueError('切り出し区間の元動画がありません。')
         s=meta[r['part']]; a,b=r['start'],r['end']
         if not all(math.isfinite(x) for x in (a,b,s['duration'])) or not 0<=a<b<=s['duration']+.05: raise ValueError('切り出し区間が不正です。')
     return p
@@ -31,7 +33,7 @@ def export(p,sources,out,notify=lambda *a:None,cancel=None):
     meta={s['id']:s for s in p['sources']}; streams={}
     for k,s in meta.items():
         check(); f=P(sources[k]).resolve()
-        if f.name!=s['name'] or f.stat().st_size!=s['size'] or f==out: raise ValueError('元動画の名前・容量または保存先が不正です。')
+        if f.name!=s['name'] or f.stat().st_size!=s['size'] or f==out or (out.exists() and os.path.samefile(f,out)): raise ValueError('元動画の名前・容量または保存先が不正です。')
         info=json.loads(subprocess.check_output([fp,'-v','error','-show_streams','-show_format','-of','json',str(f)],creationflags=FLAGS,timeout=30)); streams[k]=info['streams']
         if not any(x['codec_type']=='video' for x in streams[k]): raise ValueError('映像がありません: '+f.name)
         dur=float(info['format'].get('duration',s['duration']))
@@ -44,7 +46,7 @@ def export(p,sources,out,notify=lambda *a:None,cancel=None):
     def run(cmd,base,duration,label,scale=95):
         check()
         with tempfile.TemporaryFile() as err:
-            proc=subprocess.Popen([ff,'-nostdin','-v','error','-progress','pipe:1','-nostats','-y']+cmd,stdout=subprocess.PIPE,stderr=err,text=True,creationflags=FLAGS)
+            proc=subprocess.Popen([ff,'-nostdin','-filter_threads','2','-v','error','-progress','pipe:1','-nostats','-y']+cmd,stdout=subprocess.PIPE,stderr=err,text=True,creationflags=FLAGS)
             q=queue.Queue()
             def reader():
                 for line in proc.stdout: q.put(line)
